@@ -26,6 +26,7 @@
 | Gemini CLI | 検出 / 未検出 | N件 | YYYY-MM-DD HH:MM 〜 YYYY-MM-DD HH:MM |
 | OpenAI Codex | 検出 / 未検出 | N件 | YYYY-MM-DD HH:MM 〜 YYYY-MM-DD HH:MM |
 | OpenCode | 検出 / 未検出 | N件 | YYYY-MM-DD HH:MM 〜 YYYY-MM-DD HH:MM |
+| Kiro CLI | 検出 / 未検出 | N件 | YYYY-MM-DD HH:MM 〜 YYYY-MM-DD HH:MM |
 
 <!-- データソースサマリーの記述ルール:
   - 未検出のツールは期間を「-」とする

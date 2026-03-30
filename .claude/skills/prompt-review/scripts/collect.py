@@ -124,6 +124,83 @@ def extract_user_text(content) -> str:
     return ""
 
 
+def collect_kiro_cli(cutoff_ms: int | None, project_filter: str | None) -> dict:
+    """Kiro CLI の SQLite DB (conversations_v2) からユーザープロンプトを収集"""
+    result = {"tool": "Kiro CLI", "status": "未検出", "messages": [], "period": ""}
+
+    system = platform.system()
+    if system == "Darwin":
+        db_path = Path.home() / "Library" / "Application Support" / "kiro-cli" / "data.sqlite3"
+    else:
+        db_path = Path.home() / ".local" / "share" / "kiro-cli" / "data.sqlite3"
+
+    if not db_path.exists():
+        return result
+
+    messages = []
+    try:
+        with sqlite3.connect(str(db_path)) as conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            query = "SELECT key, value, updated_at FROM conversations_v2"
+            params = []
+            if cutoff_ms:
+                query += " WHERE updated_at >= ?"
+                params.append(cutoff_ms)
+            query += " ORDER BY updated_at DESC"
+            cursor.execute(query, params)
+
+            for row in cursor.fetchall():
+                cwd = row["key"]
+                project_name = Path(cwd).name if cwd else "unknown"
+
+                if project_filter and project_filter.lower() not in project_name.lower():
+                    if not cwd or project_filter.lower() not in cwd.lower():
+                        continue
+
+                try:
+                    data = json.loads(row["value"])
+                except (json.JSONDecodeError, TypeError):
+                    continue
+
+                for turn in data.get("history", []):
+                    user = turn.get("user")
+                    if not user:
+                        continue
+
+                    prompt = (
+                        user.get("content", {})
+                        .get("Prompt", {})
+                        .get("prompt", "")
+                        .strip()
+                    )
+                    if not prompt:
+                        continue
+
+                    ts_str = user.get("timestamp", "")
+                    ts_ms = iso_to_ms(ts_str) if ts_str else None
+                    if cutoff_ms and ts_ms and ts_ms < cutoff_ms:
+                        continue
+
+                    messages.append({
+                        "text": sanitize_text(prompt[:500]),
+                        "timestamp": ts_to_iso(ts_ms) if ts_ms else "unknown",
+                        "timestamp_ms": ts_ms or 0,
+                        "project": project_name,
+                    })
+    except sqlite3.Error:
+        return result
+
+    if messages:
+        result["status"] = "検出"
+        result["messages"] = messages
+        timestamps = [m["timestamp"] for m in messages if m["timestamp"] != "unknown"]
+        if timestamps:
+            result["period"] = f"{min(timestamps)} 〜 {max(timestamps)}"
+
+    return result
+
+
 def collect_claude_code(cutoff_ms: int | None, project_filter: str | None) -> dict:
     """Claude Code の history.jsonl およびプロジェクト別セッションファイルからユーザープロンプトを収集"""
     result = {"tool": "Claude Code", "status": "未検出", "messages": [], "period": ""}
@@ -1102,6 +1179,7 @@ def main():
         collect_gemini_cli(cutoff_ms, args.project),
         collect_codex(cutoff_ms, args.project),
         collect_opencode(cutoff_ms, args.project),
+        collect_kiro_cli(cutoff_ms, args.project),
     ]
 
     # サマリー生成

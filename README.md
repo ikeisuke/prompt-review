@@ -25,6 +25,7 @@ Claude Code のスキルとして動作する、AIエージェント対話履歴
 | Gemini CLI | JSON / JSONL（セッションファイル） |
 | OpenAI Codex（CLI） | JSONL（rollout セッションファイル） |
 | OpenCode | SQLite（`opencode.db` / `opencode-<channel>.db`） |
+| Kiro CLI | SQLite（`data.sqlite3` の `conversations_v2`） |
 
 ## 使い方
 

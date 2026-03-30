@@ -439,3 +439,43 @@ SQLite データベース（`opencode.db` または `opencode-<channel>.db`）
 1. まず各ツールのベースディレクトリが存在するかをGlobまたはlsで確認
 2. 存在するツールのみデータ収集を実行
 3. 検出されなかったツールはレポートの「データソースサマリー」に「未検出」と記載
+
+---
+
+## 11. Kiro CLI
+
+### 保存場所
+
+| OS | パス |
+|----|------|
+| macOS | `~/Library/Application Support/kiro-cli/data.sqlite3` |
+| Linux | `~/.local/share/kiro-cli/data.sqlite3` |
+
+### ファイル形式
+
+SQLite データベース
+
+### テーブル: conversations_v2
+
+```sql
+CREATE TABLE conversations_v2 (
+    key TEXT NOT NULL,
+    conversation_id TEXT NOT NULL,
+    value TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (key, conversation_id)
+);
+```
+
+### 抽出方法
+
+1. `conversations_v2` テーブルからセッションを取得
+2. `key` からプロジェクトパスを取得し、basename をプロジェクト名として扱う
+3. `value` JSON の `history[].user.content.Prompt.prompt` からユーザープロンプトを抽出
+4. `history[].user.timestamp` をメッセージ単位のタイムスタンプとして利用する
+
+### 注意事項
+
+- 1 レコードに 1 セッション全体が保存される
+- `updated_at` はセッション単位の更新時刻であり、メッセージ単位の絞り込みには `history[].user.timestamp` を使う
